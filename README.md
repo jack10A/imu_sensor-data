@@ -1,43 +1,62 @@
-# IMU Sensor Data
+<div align="center">
 
-[![Python Version](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![GitHub Repo Size](https://img.shields.io/github/repo-size/jack10A/imu_sensor-data)](https://github.com/jack10A/imu_sensor-data)
+# IMU Activity Data
 
-This repository contains code and datasets collected from an **IMU (Inertial Measurement Unit) sensor**. It is designed for recording, storing, and analyzing motion and orientation data.
+Accelerometer readings from three subjects doing three activities, and the analysis figures that separate them.
 
-## Features
-- Collects data from an IMU sensor (accelerometer, gyroscope, magnetometer)
-- Stores sensor readings in CSV format for easy analysis
-- Can be extended for real-time visualization or machine learning applications
+![activities](https://img.shields.io/badge/activities-still%20%7C%20walk%20%7C%20shake-F58518?style=flat-square)
+![subjects](https://img.shields.io/badge/subjects-3-54A24B?style=flat-square)
+![samples](https://img.shields.io/badge/samples-27%2C000-4C78A8?style=flat-square)
+![windows](https://img.shields.io/badge/windows-539-E45756?style=flat-square)
 
-## Installation
+</div>
 
-1. Clone the repository:
+![Class separation by accelerometer Z standard deviation](stage2_class_separation.png)
 
-```bash
-git clone https://github.com/jack10A/imu_sensor-data.git
-cd imu_sensor-data
-pip install -r requirements.txt
-Usage
+## What this is
 
-Connect your IMU sensor to your computer.
+Three subjects wore an accelerometer and performed three activities: standing still, walking, and shaking the device. The repo holds the readings, the windowed arrays cut from them, a feature table built on those windows, and the figures from the analysis.
 
-Run the data collection script:
+The data is accelerometer only, X, Y and Z in m/s². There is no gyroscope or magnetometer in it.
 
-python main.py
+## Data
 
-Data will be saved in the data/ folder as CSV files.
+| File | What it holds |
+|---|---|
+| `imu_samples_raw.csv` | 27,710 rows: `timestamp, subject, acc_x, acc_y, acc_z, label`. The same ten minutes, with 525 repeated timestamps. |
+| `imu_samples.csv` | 27,000 rows: `datetime, timestamp, subject, acc_x, acc_y, acc_z, label`, one row per timestamp, 9,000 samples per subject. |
+| `imu_windows.npy` | `(539, 100, 3)` float64: the signals cut into 539 windows of 100 samples on the three axes. |
+| `window_labels.npy` | `(539,)` labels, one per window: `still`, `walk`, `shake`. |
+| `imu_messy_data.csv` | 539 rows and 50 feature columns plus `label`: mean, std, min, max, range, SMA, energy, RMS and zero-crossing rate per axis, magnitude statistics, and per-axis spectral features (dominant frequency, spectral energy and entropy, and power in the 0-2, 2-5, 5-10 and 10-25 Hz bands). |
 
-Example Data Format
-Timestamp	Acc_X	Acc_Y	Acc_Z	Gyro_X	Gyro_Y	Gyro_Z	Mag_X	Mag_Y	Mag_Z
-2026-02-25 10:00	0.01	0.02	9.81	0.1	0.0	-0.1     30   45     60
-Contributing
+Labels are close to balanced: 180 windows of walking, 180 of shaking, 179 of standing still.
 
-Contributions are welcome! You can:
+## Analysis stages
 
-Improve scripts or add new features
+**1. Normalisation.** The raw X/Y/Z traces next to three ways of scaling them: global z-score, min-max, and standardisation per subject. Min-max squeezes all three axes into a narrow band between about 0.40 and 0.65, while the two z-score variants keep the burst near 10:00:23 clearly readable.
 
-Add data visualization or analysis tools
+![Normalisation approaches compared](stage1_normalization_comparison.png)
 
-Report issues or suggest improvements
+**2. Class separation.** The standard deviation of the Z axis alone already separates the three activities: standing still sits lowest, walking in the middle, shaking well above both.
+
+![Class separation by Acc Z standard deviation](stage2_class_separation.png)
+
+**3. Frequency content.** Power spectral density of the Z axis per activity. Shaking peaks near 5 Hz, walking near 1.5 Hz, and standing still shows no clear peak at all, which is what makes the spectral features worth computing.
+
+![Power spectral density by activity](stage3_psd_by_activity.png)
+
+**4. Single best feature.** Of the engineered features, the mean magnitude separates the three activities with the least overlap between groups.
+
+![Best feature separation by magnitude mean](stage4_best_feature.png)
+
+**5. Feature correlation.** The first 15 features are heavily correlated with each other: the per-axis statistics move together, which matters before any model is fitted.
+
+![Correlation between the first 15 features](stage5_feature_correlation.png)
+
+## More figures
+
+The repo also holds `task3_3_subject_variability.png`, `task3_4_label_noise_inspection.png`, `task4_1_normalization.png`, `task5_1_separation.png`, `task5_2_psd.png`, `task5_3_best_feature.png` and `task5_3_correlation.png`.
+
+## What is not here
+
+The scripts that produced the arrays and figures are not in the repository, so nothing here can be regenerated from the repo alone. The figures are the record of the analysis.
