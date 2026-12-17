@@ -47,7 +47,7 @@ The sidebar picks the subject, the activity, how many seconds of the recording t
 
 **The labels, and where they are noisy.** How often the sample-level `label` column agrees with the activity its block is actually recording, per subject and per activity. It is 97.7% to 98.4%, so the labels flip to another activity for 47 to 70 samples out of every 3,000 even in the middle of a steady block.
 
-![Label agreement per subject and activity](screenshot-labels.png)
+![Label agreement per subject and activity](screenshot-label-agreement.png)
 
 ## Data
 
